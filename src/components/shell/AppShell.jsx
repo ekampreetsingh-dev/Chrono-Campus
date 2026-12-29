@@ -1,8 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
 import {
   Bell,
+  CalendarDays,
   ChevronLeft,
+  Home,
   LogOut,
   Monitor,
   Moon,
@@ -15,6 +19,7 @@ import {
   Search,
   Settings,
   User,
+  Users,
   X,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
@@ -23,7 +28,7 @@ import { db } from '../../lib/supabase'
 import Brand from '../Brand'
 import { AnimatePresence, motion, useDragControls } from 'framer-motion'
 import CommandPalette from './CommandPalette'
-import { SHEET_DISMISS, SHEET_DRAG, SHEET_UP, DURATION, EASE_SOFT, SCRIM, SPRING_SNAPPY, t as tween } from '../../lib/motion'
+import { SHEET_DISMISS, SHEET_DRAG, SHEET_UP, DURATION, EASE_SOFT, POPUP_MENU, SCRIM, SPRING_SNAPPY, SPRING_SWING, t as tween } from '../../lib/motion'
 import { useNotifications } from './NotificationPanel'
 import { useInstallPrompt } from '../../lib/pwa'
 import { Avatar, Button, Dropdown, IconButton, MenuItem, Tooltip } from '../ui/primitives'
@@ -85,7 +90,7 @@ function NavList({ items, collapsed, role, onNavigate, badgeFor, scope = 'rail' 
                         scope === 'drawer' ? (
                           <span className="nav-active" aria-hidden />
                         ) : (
-                          <motion.span layoutId={indicatorId} className="nav-active" transition={SPRING_SNAPPY} aria-hidden />
+                          <motion.span layoutId={indicatorId} className="nav-active" transition={SPRING_SWING} aria-hidden />
                         )
                       ) : null}
                       <it.icon size={18} aria-hidden />
@@ -231,17 +236,6 @@ function Sidebar({ role, collapsed, onToggle, onNavigate, mobile }) {
         {/* The appearance switch stays at the bottom of the glass rail, as in
             the reference. System preference remains available from the account
             menu, while the visible switch directly flips light and dark. */}
-        {role === 'admin' && !(collapsed && !mobile) ? (
-          <div className="admin-school-brand">
-            <Brand
-              to={`/${role}`}
-              stacked
-              showProduct={false}
-              className="admin-school-brand-link"
-            />
-            <span className="admin-school-motto">{settings?.school_motto?.trim() || 'Academic operations portal'}</span>
-          </div>
-        ) : null}
         {collapsed && !mobile ? null : (
           <button
             type="button"
@@ -387,37 +381,245 @@ function useScrollLock(active) {
  * all live in one place.
  */
 function MobileNav({ role }) {
-  const groups = NAV[role] || []
-  const flat = useMemo(() => groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group }))), [groups])
-  const primary = flat.slice(0, 3)
   const { openMenu, menuOpen } = useShell()
+  const { unread } = useNotifications(role)
+  const location = useLocation()
+  const navRef = useRef(null)
+  const indicatorRef = useRef(null)
+  const itemRefs = useRef([])
+  const initializedRef = useRef(false)
+
+  const items = useMemo(
+    () => [
+      { to: `/${role}`, label: 'Overview', icon: Home, end: true },
+      { to: `/${role}/timetable`, label: 'Board', icon: CalendarDays },
+      { to: `/${role}/notifications`, label: 'Alerts', icon: Bell, badge: unread },
+      { to: `/${role}/groups`, label: 'Groups', icon: Users },
+    ],
+    [role, unread],
+  )
+
+  const activeIdx = useMemo(() => {
+    if (menuOpen) return 4
+    const p = location.pathname
+    const found = items.findIndex((it) => (it.end ? p === it.to : p === it.to || p.startsWith(`${it.to}/`)))
+    return found >= 0 ? found : 0
+  }, [items, location.pathname, menuOpen])
+
+  const placeIndicator = useCallback((idx, instant = false) => {
+    const indicator = indicatorRef.current
+    const el = itemRefs.current[idx]
+    if (!indicator || !el || el.offsetWidth === 0) return
+
+    const nextLeft = el.offsetLeft
+    const nextWidth = el.offsetWidth
+
+    if (instant || !initializedRef.current) {
+      initializedRef.current = true
+      gsap.set(indicator, { x: nextLeft, width: nextWidth, autoAlpha: 1, scaleX: 1, scaleY: 1 })
+      return
+    }
+
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const tl = gsap.timeline({ defaults: { overwrite: 'auto' } })
+      tl.to(
+        indicator,
+        {
+          x: nextLeft,
+          width: nextWidth,
+          duration: 0.48,
+          ease: 'elastic.out(1, 0.72)',
+        },
+        0,
+      )
+        .to(
+          indicator,
+          {
+            scaleX: 1.24,
+            scaleY: 0.8,
+            duration: 0.13,
+            ease: 'power2.out',
+          },
+          0,
+        )
+        .to(
+          indicator,
+          {
+            scaleX: 1,
+            scaleY: 1,
+            duration: 0.36,
+            ease: 'elastic.out(1.2, 0.48)',
+          },
+          0.13,
+        )
+    })
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      gsap.to(indicator, { x: nextLeft, width: nextWidth, autoAlpha: 1, duration: 0.15, ease: 'power2.out', overwrite: 'auto' })
+    })
+  }, [])
+
+  useGSAP(
+    () => {
+      placeIndicator(activeIdx, !initializedRef.current)
+    },
+    { scope: navRef, dependencies: [activeIdx, placeIndicator] },
+  )
+
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(() => placeIndicator(activeIdx, true))
+    ro.observe(nav)
+    return () => ro.disconnect()
+  }, [activeIdx, placeIndicator])
 
   return (
-    <nav aria-label="Primary mobile" className="bottombar md:hidden">
-      {primary.map((it) => (
+    <nav
+      ref={navRef}
+      aria-label="Primary mobile"
+      className="bottombar lg:hidden"
+    >
+      <span
+        ref={indicatorRef}
+        className="bottombar-liquid-indicator will-change-transform"
+        style={{ opacity: 0 }}
+        aria-hidden
+      />
+
+      {items.map((it, idx) => (
         <NavLink
           key={it.to}
           to={it.to}
           end={it.end}
-          className={({ isActive }) => `bottombar-item ${isActive ? 'is-active' : ''}`}
+          ref={(node) => {
+            itemRefs.current[idx] = node
+          }}
+          className={({ isActive }) => `bottombar-item ${isActive && !menuOpen ? 'is-active' : ''}`}
         >
-          <it.icon size={20} aria-hidden />
-          <span className="bottombar-label">{shortLabel(it.label)}</span>
+          <span className="relative z-10 inline-flex">
+            <it.icon size={18} aria-hidden />
+            {it.badge ? <span className="bottombar-badge">{it.badge > 9 ? '9+' : it.badge}</span> : null}
+          </span>
+          <span className="bottombar-label relative z-10">{it.label}</span>
         </NavLink>
       ))}
-      {/* More does not open a second menu of its own: it slides the sidebar out,
-          so there is one navigation in this app, drawn three ways. */}
+
+      {/* More opens the Neon Glass Context Menu sheet */}
       <button
         type="button"
+        ref={(node) => {
+          itemRefs.current[4] = node
+        }}
         onClick={openMenu}
         aria-haspopup="dialog"
         aria-expanded={Boolean(menuOpen)}
         className={`bottombar-item ${menuOpen ? 'is-active' : ''}`}
       >
-        <MoreHorizontal size={20} aria-hidden />
-        <span className="bottombar-label">More</span>
+        <MoreHorizontal size={18} className="relative z-10" aria-hidden />
+        <span className="bottombar-label relative z-10">More</span>
       </button>
     </nav>
+  )
+}
+
+function MoreContextMenu({ role, onClose }) {
+  const { theme, chooseTheme, signOut } = useApp()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { unread } = useNotifications(role)
+  const groups = NAV[role] || []
+  const menuRef = useRef(null)
+
+  useGSAP(
+    () => {
+      if (!menuRef.current) return
+      const rows = menuRef.current.querySelectorAll('.more-glass-item')
+      if (!rows.length) return
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from(rows, {
+          y: 10,
+          duration: 0.26,
+          stagger: { amount: 0.14, from: 'start' },
+          ease: 'power3.out',
+          clearProps: 'transform',
+        })
+      })
+    },
+    { scope: menuRef },
+  )
+
+  return (
+    <div ref={menuRef} className="more-glass-menu">
+      <div className="flex items-center justify-between px-4 pt-3.5 pb-1.5">
+        <span className="eyebrow">Menu</span>
+        <button type="button" className="t3 hover:t1 p-1" onClick={onClose} aria-label="Close menu">
+          <X size={15} />
+        </button>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto scroll px-3 pb-3 space-y-3">
+        {groups.map((g) => (
+          <div key={g.group}>
+            <p className="nav-group-label px-2 mb-1">{g.group}</p>
+            <ul className="list-none m-0 p-0 space-y-0.5">
+              {g.items.map((it) => {
+                const active = it.end ? location.pathname === it.to : location.pathname === it.to || location.pathname.startsWith(`${it.to}/`)
+                return (
+                  <li key={it.to}>
+                    <button
+                      type="button"
+                      className={`more-glass-item ${active ? 'is-active' : ''}`}
+                      onClick={() => {
+                        navigate(it.to)
+                        onClose()
+                      }}
+                    >
+                      <it.icon size={16} aria-hidden />
+                      <span className="flex-1 truncate">{it.label}</span>
+                      {it.to.endsWith('/notifications') && unread ? (
+                        <span className="badge">{unread}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+
+        <div className="pt-3 mt-2 border-t border-[color:var(--color-line-soft)] space-y-1.5">
+          <p className="nav-group-label px-2.5 mb-1.5">Settings</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={theme === 'dark'}
+            className="more-glass-item justify-between"
+            onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            <span className="flex items-center gap-2.5">
+              {theme === 'dark' ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}
+              <span>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+            </span>
+            <span className={`theme-mode-track ${theme === 'dark' ? 'is-dark' : ''}`} aria-hidden>
+              <span />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="more-glass-item"
+            onClick={() => {
+              onClose()
+              signOut()
+            }}
+          >
+            <LogOut size={16} aria-hidden />
+            <span className="flex-1">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -526,25 +728,15 @@ export default function AppShell({ role, children, actions }) {
           window. */}
       <div className="app-frame relative z-10">
         <div className="shell flex h-full overflow-hidden">
-          {/* Tablet and up: the sidebar is a flex child of a box that does not
-              scroll, which is what keeps it stationary — a full-height column,
-              the mark pinned at the top, the account pinned at the bottom, and
-              only the navigation between them scrolling when it runs out of room. */}
-          <div className="hidden md:flex h-full min-h-0">
+          {/* Desktop: stationary sidebar */}
+          <div className="hidden lg:flex h-full min-h-0">
             <Sidebar role={role} collapsed={collapsed} onToggle={toggleRail} />
           </div>
 
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-            {/* The scroller is deliberately *not* keyed on the pathname. Keying it
-                rebuilt the whole `<main>` on every navigation, which threw away
-                its scroll position, remounted every child and restarted every
-                entrance animation — the layout jump a transition exists to
-                remove. `PageTransition` inside it now owns the page's arrival,
-                and it owns the one thing the key used to buy: putting the new
-                page back at the top. */}
             <main
               ref={shellRef}
-              className="app-main scroll flex-1 min-w-0 min-h-0 px-4 sm:px-5 lg:px-6 pt-4 pb-[calc(var(--nav-bar-h)+24px)] md:pb-6 overflow-y-auto"
+              className="app-main scroll flex-1 min-w-0 min-h-0 px-4 sm:px-5 lg:px-6 pt-4 pb-[calc(var(--nav-bar-h)+28px)] lg:pb-6 overflow-y-auto"
             >
               {/* One pool of brand light, for a pointer that can hover and a
                   reader who has not asked for less motion. It sits here — inside
@@ -572,38 +764,21 @@ export default function AppShell({ role, children, actions }) {
           bottom bar (z-45) that summoned it. */}
       <AnimatePresence>
         {mobileMenu ? (
-          <motion.div key="nav-sheet" className="fixed inset-0 z-[60] md:hidden">
+          <motion.div key="nav-sheet" className="fixed inset-0 z-[60] lg:hidden flex flex-col justify-end">
             <motion.div className="scrim" onClick={() => setMobileMenu(false)} aria-hidden {...SCRIM} />
             <motion.div
               ref={sheetRef}
-              className="nav-sheet"
+              className="relative z-[61] pb-[calc(var(--nav-bar-h)+12px)]"
               role="dialog"
               aria-modal="true"
               aria-labelledby="nav-sheet-title"
               tabIndex={-1}
-              {...SHEET_UP}
-              {...SHEET_DRAG}
-              dragControls={sheetDrag}
-              onDragEnd={(_, info) => {
-                /* Either a deliberate pull or a flick dismisses; anything less
-                   springs home, so a fumbled grip is not a closed menu. */
-                if (info.offset.y > SHEET_DISMISS.distance || info.velocity.y > SHEET_DISMISS.velocity) {
-                  setMobileMenu(false)
-                }
-              }}
-              /* Out is quicker than in, and it is a tween rather than the spring
-                 it arrived with: a reader who has chosen a destination is
-                 already looking at the page it leads to, and a sheet that is
-                 still settling behind them feels like it is lagging. */
-              exit={{ y: '100%', transition: tween(0.2, EASE_SOFT) }}
+              {...POPUP_MENU}
             >
-              {/* The handle owns the drag. Nothing else on the sheet does, so
-                  every destination stays tappable and the list stays scrollable. */}
-              <div className="sheet-grab" onPointerDown={(e) => sheetDrag.start(e)} aria-hidden />
               <h2 id="nav-sheet-title" className="sr-only">
                 All sections
               </h2>
-              <Sidebar role={role} mobile onNavigate={() => setMobileMenu(false)} />
+              <MoreContextMenu role={role} onClose={() => setMobileMenu(false)} />
             </motion.div>
           </motion.div>
         ) : null}
@@ -611,7 +786,9 @@ export default function AppShell({ role, children, actions }) {
 
       <MobileNav role={role} />
 
-      {palette ? <CommandPalette onClose={() => setPalette(false)} /> : null}
+      <AnimatePresence>
+        {palette ? <CommandPalette key="command-palette" onClose={() => setPalette(false)} /> : null}
+      </AnimatePresence>
     </ShellCtx.Provider>
   )
 }

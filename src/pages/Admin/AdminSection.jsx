@@ -1,4 +1,6 @@
-import { memo, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+/* ui-type: 10-bento-grid (structural) */
+/* ui-type: 14-glassmorphism (surface, chrome & overlays) */
+import { memo, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Activity,
@@ -27,7 +29,10 @@ import {
   ShieldAlert,
   Sparkles,
   Sun,
+  Trash2,
   TrendingUp,
+  Upload,
+  User,
   Users,
   Users2,
 } from 'lucide-react'
@@ -66,6 +71,7 @@ import {
 import { AreaLine, ChartCard, ProgressBar } from '../../components/ui/charts'
 import TimetableBoard, { BoardLegend, DayRows } from '../../components/timetable/Board'
 import HeaderSearch from '../../components/shell/HeaderSearch'
+import PortalTopbar from '../../components/shell/PortalTopbar'
 import PageTransition from '../../components/shell/PageTransition'
 import { StaggerGrid } from '../../components/ui/motion'
 import SlotEditor from '../../components/SlotEditor'
@@ -106,6 +112,7 @@ import BellSchedulesPage from './Schedules'
 import { firstName } from '../../lib/names'
 import { greetingWord } from '../../lib/greeting'
 import { NoticeBoardSheet, PrintLayer } from '../../components/NoticeBoardSheet'
+import { Mark } from '../../components/Brand'
 
 /* ------------------------------------------------------ thin record pages -- */
 
@@ -340,53 +347,7 @@ export function AdminOverview() {
 
   return (
     <div className="admin-dashboard flex flex-col gap-4 min-w-0">
-      <div className="admin-dashboard-topbar">
-        <HeaderSearch hint="Search anything in ChronoCampus" className="admin-dashboard-search" />
-        <div className="admin-dashboard-top-actions">
-          <Button variant="ghost" icon={CalendarDays} className="admin-session-button" onClick={() => navigate('/admin/sessions')}>
-            <span><small>Academic Session</small><strong>{activeSession?.name || 'Choose session'}</strong></span>
-            <ChevronDown size={14} aria-hidden />
-          </Button>
-          <span className="admin-top-divider" aria-hidden />
-          <Button variant="ghost" className="admin-icon-button" aria-label={`${alerts.length} pending notifications`} onClick={() => navigate('/admin/notifications')}>
-            <Bell size={19} aria-hidden />
-            {alerts.length ? <span className="admin-notification-count">{alerts.length}</span> : null}
-          </Button>
-          <Dropdown
-            align="end"
-            width="w-60"
-            label="Account menu"
-            trigger={({ open, toggle }) => (
-              <button
-                type="button"
-                className="admin-user-button"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                aria-label="Account menu"
-                onClick={toggle}
-              >
-                <Avatar name={profile?.full_name || 'Administrator'} size="sm" tone="neutral" />
-                <ChevronDown size={14} aria-hidden />
-              </button>
-            )}
-          >
-            {({ close }) => (
-              <>
-                <p className="field-label px-1 pt-0.5 pb-1.5">{profile?.email || profile?.full_name || 'Administrator'}</p>
-                <MenuItem icon={SettingsIcon} onClick={() => { close(); navigate('/admin/settings') }}>
-                  School settings
-                </MenuItem>
-                <MenuItem icon={Monitor} active={themePref === 'system'} onClick={() => { close(); chooseTheme('system') }}>
-                  Follow device appearance
-                </MenuItem>
-                <MenuItem icon={LogOut} danger onClick={() => { close(); signOut() }}>
-                  Sign out
-                </MenuItem>
-              </>
-            )}
-          </Dropdown>
-        </div>
-      </div>
+      <PortalTopbar role="admin" activeSession={activeSession} pendingCount={alerts.length} />
       <PageHeader
         className="admin-dashboard-header"
         title={`Good ${greetingWord(now)}, Admin! 👋`}
@@ -1373,12 +1334,40 @@ export function AdminSettings() {
   const { pushToast, updateSchoolSettings } = useApp()
   const [form, setForm] = useState(settings || {})
   const [busy, setBusy] = useState(false)
+  const [logoError, setLogoError] = useState('')
+  const logoInputRef = useRef(null)
 
   useEffect(() => {
     setForm(settings || {})
   }, [settings])
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const validExt = /\.(png|ico)$/i.test(file.name)
+    const validMime = ['image/png', 'image/x-icon', 'image/vnd.microsoft.icon'].includes(file.type)
+    if (!validExt && !validMime) {
+      setLogoError('Choose a .png or .ico file.')
+      return
+    }
+    if (file.size > 512 * 1024) {
+      setLogoError('Logo file must be 512 KB or smaller.')
+      return
+    }
+    setLogoError('')
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        set({ logo_url: reader.result })
+        updateSchoolSettings({ logo_url: reader.result })
+      }
+    }
+    reader.onerror = () => setLogoError('Could not read that image file.')
+    reader.readAsDataURL(file)
+  }
 
   const save = async () => {
     setBusy(true)
@@ -1411,8 +1400,46 @@ export function AdminSettings() {
             <Field label="School name">
               <Input value={form.school_name || ''} onChange={(e) => set({ school_name: e.target.value })} placeholder="Your school name" />
             </Field>
-            <Field label="School logo URL" hint="Use a publicly reachable HTTPS image. Leave blank to use the ChronoCampus mark.">
-              <Input type="url" value={form.logo_url || ''} onChange={(e) => set({ logo_url: e.target.value })} placeholder="https://example.edu/logo.png" />
+            <Field
+              label="School logo"
+              hint="Upload a .png or .ico file (max 512 KB). Leave empty to use the ChronoCampus mark."
+              error={logoError}
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="w-11 h-11 rounded-md border border-[color:var(--color-line)] bg-[color:var(--well)] grid place-items-center overflow-hidden shrink-0">
+                  {form.logo_url ? (
+                    <img src={form.logo_url} alt="School logo preview" className="w-9 h-9 object-contain" />
+                  ) : (
+                    <Mark size={32} />
+                  )}
+                </div>
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept=".png,.ico,image/png,image/x-icon,image/vnd.microsoft.icon"
+                  className="sr-only"
+                  onChange={handleLogoUpload}
+                />
+                <Button type="button" size="sm" icon={Upload} onClick={() => logoInputRef.current?.click()}>
+                  {form.logo_url ? 'Replace .png / .ico' : 'Upload .png / .ico'}
+                </Button>
+                {form.logo_url ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="quiet"
+                    tone="danger"
+                    icon={Trash2}
+                    onClick={() => {
+                      setLogoError('')
+                      set({ logo_url: '' })
+                      updateSchoolSettings({ logo_url: '' })
+                    }}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
             </Field>
             <Field label="Address">
               <Input value={form.address || ''} onChange={(e) => set({ address: e.target.value })} />

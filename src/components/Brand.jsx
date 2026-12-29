@@ -49,10 +49,10 @@ export default function Brand({ compact, to = '/', showWord = true, showProduct 
       {logoUrl && failedLogo !== logoUrl ? (
         <img
           src={logoUrl}
-          alt=""
+          alt={schoolName}
           width={compact ? 30 : 34}
           height={compact ? 30 : 34}
-          className="shrink-0 rounded-xl object-contain bg-[color:var(--glass-1)] p-0.5"
+          className="shrink-0 rounded-xl object-contain border border-[color:var(--color-line)] bg-[color:var(--well)] p-0.5"
           onError={() => setFailedLogo(logoUrl)}
         />
       ) : (

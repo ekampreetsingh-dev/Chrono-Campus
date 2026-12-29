@@ -1,3 +1,5 @@
+/* ui-type: 10-bento-grid (structural) */
+/* ui-type: 14-glassmorphism (surface, chrome & overlays) */
 import { createContext, useContext, useMemo, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
@@ -25,6 +27,7 @@ import AppShell from '../components/shell/AppShell'
 import ClassCodeModal from '../components/ClassCodeModal'
 import { DayRows, TimetableBoard } from '../components/timetable/Board'
 import HeaderSearch from '../components/shell/HeaderSearch'
+import PortalTopbar from '../components/shell/PortalTopbar'
 import PageTransition from '../components/shell/PageTransition'
 import { StaggerGrid } from '../components/ui/motion'
 import { useNotifications } from '../components/shell/NotificationPanel'
@@ -474,7 +477,7 @@ function HeroNext({ plan, day, next, facts, clockLine, onOpenTimetable }) {
 
 export function StudentOverview() {
   const { profile, simulating, settings } = useApp()
-  const { loading, plan, week, day, next, facts, homework, notices } = useStudentData()
+  const { loading, plan, week, day, next, facts, homework, notices, activeSession } = useStudentData()
   const navigate = useNavigate()
   const tz = settings?.timezone || 'Asia/Kolkata'
   const summary = planSummary(plan)
@@ -485,6 +488,7 @@ export function StudentOverview() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PortalTopbar role="student" activeSession={activeSession} searchHint="Search classes, periods, notes" />
       <PageHeader
         eyebrow={`${facts.name || 'Class not verified'} · read only`}
         title={`Welcome back, ${firstName(profile?.full_name) || 'there'}`}
@@ -492,13 +496,10 @@ export function StudentOverview() {
           next?.start ? `Next up: ${next.label || next.row?.subject || 'class'} in ${next.room || next.row?.room || 'room'} at ${next.start}` : summary.headline
         }`}
         actions={
-          <>
-            <HeaderSearch hint="Search classes, periods, notes" className="hidden sm:inline-flex" />
-            <Chip tone={chip.tone} icon={chip.icon} dot title={`${clockLine}. ${summary.detail}`}>
-              {chip.text}
-              {simulating ? ' · simulated' : ''}
-            </Chip>
-          </>
+          <Chip tone={chip.tone} icon={chip.icon} dot title={`${clockLine}. ${summary.detail}`}>
+            {chip.text}
+            {simulating ? ' · simulated' : ''}
+          </Chip>
         }
       />
       {loading ? (
@@ -783,6 +784,7 @@ export function StudentTimetable() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PortalTopbar role="student" activeSession={activeSession} searchHint="Search classes, periods, notes" />
       <PageHeader
         eyebrow="My studies"
         title="My timetable"
@@ -933,6 +935,7 @@ export function StudentHomework() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PortalTopbar role="student" activeSession={activeSession} searchHint="Search classes, periods, notes" />
       <PageHeader
         eyebrow="My studies"
         title="Homework"
@@ -1052,6 +1055,7 @@ export function StudentAcademic() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PortalTopbar role="student" activeSession={activeSession} searchHint="Search classes, periods, notes" />
       <PageHeader
         eyebrow="My studies"
         title="Academic information"
@@ -1170,6 +1174,7 @@ export function StudentProfile() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PortalTopbar role="student" activeSession={activeSession} searchHint="Search classes, periods, notes" />
       <PageHeader
         eyebrow="Account"
         title="Profile"

@@ -1,3 +1,5 @@
+/* ui-type: 10-bento-grid (structural) */
+/* ui-type: 14-glassmorphism (surface, chrome & overlays) */
 import { createContext, useContext, useMemo, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import {
@@ -20,6 +22,7 @@ import {
 import AppShell from '../components/shell/AppShell'
 import { DayRows, TimetableBoard } from '../components/timetable/Board'
 import HeaderSearch from '../components/shell/HeaderSearch'
+import PortalTopbar from '../components/shell/PortalTopbar'
 import PageTransition from '../components/shell/PageTransition'
 import { StaggerGrid } from '../components/ui/motion'
 import { db } from '../lib/supabase'
@@ -134,7 +137,7 @@ function clockChip(plan, week) {
 
 export function TeacherOverview() {
   const { profile, now, simulating, settings } = useApp()
-  const { mine, loading, plan, week, covers } = useTeacher()
+  const { mine, loading, plan, week, covers, activeSession } = useTeacher()
   const navigate = useNavigate()
   const tz = settings?.timezone || 'Asia/Kolkata'
   const chip = clockChip(plan, week)
@@ -146,6 +149,7 @@ export function TeacherOverview() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PortalTopbar role="teacher" activeSession={activeSession} searchHint="Search classes, periods, homework" />
       {todayCovers.length ? (
         <Alert
           tone="accent"
@@ -190,18 +194,15 @@ export function TeacherOverview() {
           todayCovers.length ? `${todayCovers.length} cover${todayCovers.length === 1 ? '' : 's'} assigned` : 'no cover today'
         }`}
         actions={
-          <>
-            <HeaderSearch hint="Search classes, periods, homework" className="hidden sm:inline-flex" />
-            <Chip
-              tone={chip.tone}
-              icon={chip.icon}
-              dot
-              title={`${plan.dayName} ${formatKey(plan.dateKey)} · ${plan.clock} ${zoneLabel(tz)}${simulating ? ' · simulated demo clock' : ''}. ${summary.detail}`}
-            >
-              {chip.text}
-              {simulating ? ' · simulated' : ''}
-            </Chip>
-          </>
+          <Chip
+            tone={chip.tone}
+            icon={chip.icon}
+            dot
+            title={`${plan.dayName} ${formatKey(plan.dateKey)} · ${plan.clock} ${zoneLabel(tz)}${simulating ? ' · simulated demo clock' : ''}. ${summary.detail}`}
+          >
+            {chip.text}
+            {simulating ? ' · simulated' : ''}
+          </Chip>
         }
       />
 

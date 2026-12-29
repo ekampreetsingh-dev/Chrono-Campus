@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { canObserve, COUNT, RISE, SPRING_SNAPPY, STAGGER, STAGGER_ITEM, t, DURATION, EASE } from '../../lib/motion'
+
+gsap.registerPlugin(useGSAP)
 
 /**
  * The motion primitives every screen builds on.
@@ -121,6 +125,96 @@ export function StaggerGrid({ children, className, ...rest }) {
       {children}
     </motion.div>
   )
+}
+
+/**
+ * GSAP-powered masked word-by-word motion-graphics text reveal.
+ * Preserves the full string via `aria-label` so screen readers and copy-paste
+ * are unaffected, while each word rises from a clipped baseline (`transform` +
+ * `opacity` only, 60fps compositor). Uses `gsap.matchMedia()` for reduced motion.
+ */
+export function KineticText({ text, className, style }) {
+  const rootRef = useRef(null)
+  const words = typeof text === 'string' ? text.split(' ') : []
+
+  useGSAP(
+    () => {
+      if (!rootRef.current || !words.length) return
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.kt-word', {
+          yPercent: 110,
+          rotationX: -18,
+          duration: 0.62,
+          stagger: 0.038,
+          ease: 'power4.out',
+          clearProps: 'transform',
+        })
+      })
+    },
+    { scope: rootRef, dependencies: [text], revertOnUpdate: true },
+  )
+
+  if (typeof text !== 'string' || !text.trim()) {
+    return <span className={className} style={style}>{text}</span>
+  }
+
+  return (
+    <span ref={rootRef} className={className} style={style} aria-label={text}>
+      {words.map((word, idx) => (
+        <span
+          key={`${word}-${idx}`}
+          aria-hidden="true"
+          className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]"
+          style={{ perspective: '800px' }}
+        >
+          <span className="kt-word inline-block will-change-transform">
+            {word}
+            {idx < words.length - 1 ? '\u00A0' : ''}
+          </span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/**
+ * 60fps 3D micro-tilt on pointer hover using `gsap.quickTo`.
+ * Gated by `(hover: hover)` and `(prefers-reduced-motion: no-preference)`.
+ */
+export function useTilt3D(ref, maxDeg = 4) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof window === 'undefined') return undefined
+    const canHover = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    if (!canHover || reduced) return undefined
+
+    gsap.set(el, { transformPerspective: 1000 })
+    const rxTo = gsap.quickTo(el, 'rotationX', { duration: 0.28, ease: 'power3.out' })
+    const ryTo = gsap.quickTo(el, 'rotationY', { duration: 0.28, ease: 'power3.out' })
+
+    const onMove = (e) => {
+      const r = el.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      const nx = (e.clientX - r.left) / r.width - 0.5
+      const ny = (e.clientY - r.top) / r.height - 0.5
+      rxTo(-ny * maxDeg * 2)
+      ryTo(nx * maxDeg * 2)
+    }
+    const onLeave = () => {
+      rxTo(0)
+      ryTo(0)
+    }
+
+    el.addEventListener('pointermove', onMove, { passive: true })
+    el.addEventListener('pointerleave', onLeave)
+    return () => {
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerleave', onLeave)
+      gsap.set(el, { clearProps: 'rotationX,rotationY,transformPerspective' })
+    }
+  }, [ref, maxDeg])
 }
 
 /* --------------------------------------------------------------------- glow -- */

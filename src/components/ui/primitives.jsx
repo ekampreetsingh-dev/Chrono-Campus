@@ -15,8 +15,8 @@ import {
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { subjectShort, subjectTone, roomShort, roomTone } from '../../lib/subjects'
-import { DRAWER_RIGHT, HOVER_GROW, HOVER_LIFT, MODAL, POP, PRESS, SCRIM, SPRING_SNAPPY, STAGGER_ITEM, TAP, TOAST } from '../../lib/motion'
-import { CountUp } from './motion'
+import { DRAWER_RIGHT, HOVER_GROW, HOVER_LIFT, KINETIC_LINE, MODAL, POP, PRESS, SCRIM, SPRING_SNAPPY, STAGGER_ITEM, TAP, TOAST } from '../../lib/motion'
+import { CountUp, KineticText } from './motion'
 
 /* Card and Stat are the app's two widgets, and a dashboard is a grid of them, so
    both can take part in a stagger. Only the tags this app actually passes to `as`
@@ -738,7 +738,7 @@ export function Tooltip({ content, children, side = 'top', className = '' }) {
   const place = useCallback(() => {
     const r = anchor.current?.getBoundingClientRect()
     if (!r) return
-    const x = r.left + r.width / 2
+    const x = side === 'right' ? r.right + 10 : r.left + r.width / 2
     const y = side === 'bottom' ? r.bottom + 8 : side === 'right' ? r.top + r.height / 2 : r.top - 8
     setPos({ x, y })
   }, [side])
@@ -759,20 +759,28 @@ export function Tooltip({ content, children, side = 'top', className = '' }) {
       onBlur={() => setShow(false)}
     >
       {children}
-      {show && content ? (
-        <span
-          role="tooltip"
-          className="tip"
-          style={{
-            left: pos.x,
-            top: pos.y,
-            transform:
-              side === 'bottom' ? 'translate(-50%, 0)' : side === 'right' ? 'translate(12px, -50%)' : 'translate(-50%, -100%)',
-          }}
-        >
-          {content}
-        </span>
-      ) : null}
+      {show && content
+        ? createPortal(
+            <span
+              role="tooltip"
+              className="tip"
+              style={{
+                left: pos.x,
+                top: pos.y,
+                zIndex: 80,
+                transform:
+                  side === 'bottom'
+                    ? 'translate(-50%, 0)'
+                    : side === 'right'
+                      ? 'translate(0, -50%)'
+                      : 'translate(-50%, -100%)',
+              }}
+            >
+              {content}
+            </span>,
+            document.body,
+          )
+        : null}
     </span>
   )
 }
@@ -1140,12 +1148,19 @@ export function Breadcrumbs({ items = [], className }) {
 
 export function PageHeader({ eyebrow, title, sub, subTitle, actions, breadcrumbs, icon: Icon, className }) {
   return (
-    <header className={cx('page-heading flex flex-col gap-3', className)}>
+    <motion.header
+      className={cx('page-heading flex flex-col gap-3', className)}
+      initial={KINETIC_LINE.initial}
+      animate={KINETIC_LINE.animate}
+      transition={KINETIC_LINE.transition}
+    >
       {breadcrumbs?.length ? <Breadcrumbs items={breadcrumbs} /> : null}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
         <div className="min-w-0 flex-1 basis-[min(100%,260px)]">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <h1 className="display text-xl font-extrabold t1">{title}</h1>
+            <h1 className="display text-xl font-extrabold t1">
+              {typeof title === 'string' ? <KineticText text={title} /> : title}
+            </h1>
             {/* The eyebrow rides beside the title as the reference's status chip. */}
             {eyebrow ? <Chip tone="neutral" className="shrink-0">{eyebrow}</Chip> : null}
           </div>
@@ -1154,14 +1169,29 @@ export function PageHeader({ eyebrow, title, sub, subTitle, actions, breadcrumbs
                set as prose — 12px of secondary ink on a readable measure — rather
                than as an 11px caption, which is what it was when the whole app was
                a console at arm's length. */
-            <p className="text-xs t2 mt-1.5 leading-relaxed max-w-[86ch]" title={subTitle || undefined}>
+            <motion.p
+              className="text-xs t2 mt-1.5 leading-relaxed max-w-[86ch]"
+              title={subTitle || undefined}
+              initial={KINETIC_LINE.initial}
+              animate={KINETIC_LINE.animate}
+              transition={KINETIC_LINE.transition}
+            >
               {sub}
-            </p>
+            </motion.p>
           ) : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">{actions}</div> : null}
+        {actions ? (
+          <motion.div
+            className="flex flex-wrap items-center gap-2 shrink-0 max-w-full"
+            initial={KINETIC_LINE.initial}
+            animate={KINETIC_LINE.animate}
+            transition={KINETIC_LINE.transition}
+          >
+            {actions}
+          </motion.div>
+        ) : null}
       </div>
-    </header>
+    </motion.header>
   )
 }
 
@@ -1175,14 +1205,21 @@ export function PageHeader({ eyebrow, title, sub, subTitle, actions, breadcrumbs
    ship with, only spelled where the spacing is actually decided. */
 export function SectionTitle({ eyebrow, title, sub, right, className }) {
   return (
-    <div className={cx('section-heading flex flex-wrap items-end gap-x-4 gap-y-2.5', className)}>
+    <motion.div
+      className={cx('section-heading flex flex-wrap items-end gap-x-4 gap-y-2.5', className)}
+      initial={KINETIC_LINE.initial}
+      animate={KINETIC_LINE.animate}
+      transition={KINETIC_LINE.transition}
+    >
       <div className="min-w-0 flex-1 basis-[min(100%,240px)]">
         {eyebrow ? <p className="eyebrow mb-1">{eyebrow}</p> : null}
-        <h2 className="display text-lg font-bold">{title}</h2>
+        <h2 className="display text-lg font-bold">
+          {typeof title === 'string' ? <KineticText text={title} /> : title}
+        </h2>
         {sub ? <p className="lede mt-1">{sub}</p> : null}
       </div>
       {right ? <div className="flex items-center gap-2 flex-wrap max-w-full shrink-0">{right}</div> : null}
-    </div>
+    </motion.div>
   )
 }
 

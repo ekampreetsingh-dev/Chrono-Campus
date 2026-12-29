@@ -261,6 +261,24 @@ export function AppProvider({ children }) {
   )
   const updateSchoolSettings = useCallback((patch) => setSettings((current) => ({ ...(current || {}), ...patch })), [])
 
+  /* Sync browser tab icon with the uploaded school logo (.png / .ico), falling back to /icon.svg. */
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const href = settings?.logo_url || '/icon.svg'
+    const iconLink = document.querySelector('link[rel="icon"]')
+    if (iconLink) {
+      iconLink.setAttribute('href', href)
+      if (href.startsWith('data:image/png')) iconLink.setAttribute('type', 'image/png')
+      else if (href.startsWith('data:image/x-icon') || href.startsWith('data:image/vnd.microsoft.icon') || /\.ico$/i.test(href)) {
+        iconLink.setAttribute('type', 'image/x-icon')
+      } else {
+        iconLink.setAttribute('type', 'image/svg+xml')
+      }
+    }
+    const appleLink = document.querySelector('link[rel="apple-touch-icon"]')
+    if (appleLink) appleLink.setAttribute('href', settings?.logo_url || '/apple-touch-icon.png')
+  }, [settings?.logo_url])
+
   const signInAs = useCallback(
     async (role) => {
       await db.signInWithEmail(DEMO_EMAILS[role], 'demo')

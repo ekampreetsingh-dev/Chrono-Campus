@@ -38,6 +38,7 @@ function Screen({ icon: Icon, tone, title, body, action }) {
  */
 export default function ProtectedRoute({ role, children }) {
   const { booting, user, profile, access, denial, signOut } = useApp()
+  const navigate = useNavigate()
 
   if (booting) {
     return (

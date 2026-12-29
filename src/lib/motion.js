@@ -51,6 +51,19 @@ export const t = (duration = DURATION.base, ease = EASE) => ({ duration, ease })
  */
 export const SPRING_SNAPPY = { type: 'spring', stiffness: 480, damping: 38, mass: 0.6 }
 
+/** Tactile sliding-swing spring for navigation pill indicators. */
+export const SPRING_SWING = { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
+
+/** Slimy/gel-like jelly spring with elastic overshoot and velocity-driven
+    squash & stretch for the mobile+tablet dock indicator. */
+export const SPRING_JELLY = { type: 'spring', stiffness: 300, damping: 17, mass: 0.9 }
+
+/** Two-edge liquid droplet springs: the leading edge shoots ahead while the
+    trailing edge follows, stretching the glass pill across the gap like a real
+    liquid drop before snapping into place. */
+export const SPRING_LIQUID_LEAD = { type: 'spring', stiffness: 420, damping: 24, mass: 0.7 }
+export const SPRING_LIQUID_TRAIL = { type: 'spring', stiffness: 195, damping: 20, mass: 0.95 }
+
 /* ------------------------------------------------------------------ presets -- */
 
 /**
@@ -82,6 +95,30 @@ export const STAGGER_ITEM = {
   animate: { opacity: 1, y: 0, transition: t(DURATION.base, EASE) },
 }
 
+/** Motion-graphics text & bento entrance presets. Every word rises from a
+    clipped baseline on the compositor (`transform` + `opacity` only), and
+    bento cells cascade in a tight 55ms rhythm. */
+export const KINETIC_CONTAINER = {
+  initial: {},
+  animate: { transition: { staggerChildren: 0.036, delayChildren: 0.02 } },
+}
+export const KINETIC_WORD = {
+  initial: { opacity: 0, y: '105%' },
+  animate: { opacity: 1, y: '0%', transition: t(DURATION.slow, EASE) },
+}
+export const KINETIC_LINE = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0, transition: t(DURATION.page, EASE) },
+}
+export const BENTO_STAGGER = {
+  initial: {},
+  animate: { transition: { staggerChildren: 0.055, delayChildren: 0.04 } },
+}
+export const BENTO_CELL = {
+  initial: { opacity: 0, y: 14, scale: 0.985 },
+  animate: { opacity: 1, y: 0, scale: 1, transition: t(DURATION.slow, EASE) },
+}
+
 /** Micro-interactions: what a control does under a pointer and under a press.
 
     Four values, all transform-only, so answering a pointer never costs a layout —
@@ -103,10 +140,9 @@ export const PRESS = { scale: 0.97 }
 
 /** An overlay: the scrim fades, the panel scales from 98.5% and rises 4px. */
 export const MODAL = {
-  initial: { opacity: 0, scale: 0.985, y: 6 },
-  animate: { opacity: 1, scale: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.99, y: 4 },
-  transition: t(DURATION.modal, EASE),
+  initial: { opacity: 0, scale: 0.94, y: 14 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: SPRING_SNAPPY },
+  exit: { opacity: 0, scale: 0.96, y: 8, transition: t(DURATION.fast, EASE) },
 }
 export const SCRIM = {
   initial: { opacity: 0 },
@@ -175,10 +211,15 @@ export const SHEET_DISMISS = { distance: 110, velocity: 620 }
 
 /** A popover or a menu: it grows from the corner it was opened from. */
 export const POP = {
-  initial: { opacity: 0, scale: 0.97, y: -4 },
-  animate: { opacity: 1, scale: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.98, y: -2 },
-  transition: t(DURATION.fast, EASE),
+  initial: { opacity: 0, scale: 0.93, y: -8 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: SPRING_SNAPPY },
+  exit: { opacity: 0, scale: 0.96, y: -4, transition: t(DURATION.fast, EASE) },
+}
+
+export const POPUP_MENU = {
+  initial: { opacity: 0, scale: 0.95, y: 20 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: SPRING_SNAPPY },
+  exit: { opacity: 0, scale: 0.96, y: 12, transition: t(DURATION.fast, EASE) },
 }
 
 /** A toast arrives from below and leaves the same way, because it sits at the

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { MODAL, SCRIM } from '../../lib/motion'
 import {
   BarChart3,
   BookOpen,
@@ -328,13 +330,14 @@ export default function CommandPalette({ onClose }) {
   let cursor = -1
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-6 sm:pt-[12vh]">
-      <div className="scrim" onClick={onClose} aria-hidden />
-      <div
+    <motion.div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-6 sm:pt-[12vh]">
+      <motion.div className="scrim" onClick={onClose} aria-hidden {...SCRIM} />
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label="Search ChronoCampus"
         className="modal relative w-full max-w-[640px] max-h-[76vh] flex flex-col"
+        {...MODAL}
       >
         <div className="flex items-center gap-3 px-4 h-[58px] border-b border-[color:var(--color-line-soft)] shrink-0">
           <Search size={18} className="t3 shrink-0" aria-hidden />
@@ -431,8 +434,8 @@ export default function CommandPalette({ onClose }) {
           </span>
           <span className="ml-auto">{flat.length} result{flat.length === 1 ? '' : 's'}</span>
         </footer>
-      </div>
-    </div>,
+      </motion.div>
+    </motion.div>,
     document.body,
   )
 }

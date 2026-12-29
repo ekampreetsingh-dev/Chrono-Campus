@@ -1,7 +1,9 @@
 import { StrictMode } from 'react'
-/* Both faces are bundled locally, so the look never depends on a network font:
-   Inter carries prose and headings, JetBrains Mono carries every figure. */
-import '@fontsource-variable/inter'
+/* Self-hosted variable faces: Plus Jakarta Sans for display headings,
+   DM Sans for UI & reading prose, JetBrains Mono for figures and codes. */
+import '@fontsource-variable/plus-jakarta-sans'
+import '@fontsource-variable/dm-sans'
+import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import '@fontsource/jetbrains-mono/700.css'

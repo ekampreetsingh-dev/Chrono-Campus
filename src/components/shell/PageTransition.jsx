@@ -1,49 +1,92 @@
 import { useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { PAGE } from '../../lib/motion'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
+
+gsap.registerPlugin(useGSAP)
 
 /**
- * One page in, one page out.
- *
- * `mode="wait"` is what keeps two pages off the screen at the same time: the
- * outgoing page finishes its four-pixel fade before the incoming one starts, so a
- * dashboard never briefly stacks on the one it replaced and the scroller never
- * has to lay out both. `initial={false}` means the first paint of a session is
- * not animated — nobody asked to watch the app arrive.
- *
- * The wrapper is keyed on the pathname alone. A query string or a hash change
- * re-renders the page the reader is already on instead of pretending it is a new
- * one, and everything above this component — the rail and its collapsed state,
- * the scroller, every provider — survives navigation because none of it is inside
- * here. That is what "preserve state during navigation" costs: one wrapper, in
- * one place, below the shell.
+ * Unbreakable 60fps GSAP route entrance — renders the active route immediately
+ * without `AnimatePresence mode="wait"` stalling `<Outlet />`, and animates
+ * the page wrapper + cards/text on GPU-composited `transform` only.
  */
 export default function PageTransition({ children }) {
   const { pathname } = useLocation()
   const ref = useRef(null)
+  const progressRef = useRef(null)
 
-  /* A new page starts at the top of the scroller. Without this the incoming page
-     inherits the outgoing one's offset, which reads as a jump — the one thing a
-     transition exists to remove. The scroller is an ancestor of this element, so
-     it is found by walking up from the ref rather than by reaching into the
-     document for a class name. */
   useEffect(() => {
     let scroller = ref.current?.parentElement || null
     while (scroller && scroller !== document.body) {
       if (scroller.classList.contains('app-main')) {
         scroller.scrollTop = 0
-        return
+        break
       }
       scroller = scroller.parentElement
     }
+    if (!scroller || scroller === document.body || !progressRef.current) return undefined
+
+    const setScale = gsap.quickSetter(progressRef.current, 'scaleX')
+    setScale(0)
+    let raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        const max = scroller.scrollHeight - scroller.clientHeight
+        setScale(max > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / max)) : 0)
+      })
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
   }, [pathname])
 
+  useGSAP(
+    () => {
+      const root = ref.current
+      if (!root) return
+      const textTargets = root.querySelectorAll('.eyebrow, .lede, .page-heading p, .section-heading p')
+      const blockTargets = root.querySelectorAll('.card, .stat, .bento-cell, .alert, .day-row, .tbl tbody tr')
+
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from(root, {
+          y: 8,
+          duration: 0.28,
+          ease: 'power3.out',
+          clearProps: 'transform',
+        })
+        if (textTargets.length) {
+          gsap.from(textTargets, {
+            y: 12,
+            duration: 0.45,
+            stagger: { amount: 0.18, from: 'start' },
+            ease: 'power3.out',
+            clearProps: 'transform',
+          })
+        }
+        if (blockTargets.length) {
+          gsap.from(blockTargets, {
+            y: 16,
+            scale: 0.98,
+            duration: 0.5,
+            stagger: { amount: 0.22, from: 'start' },
+            ease: 'power3.out',
+            clearProps: 'transform',
+          })
+        }
+      })
+    },
+    { scope: ref, dependencies: [pathname] },
+  )
+
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div ref={ref} key={pathname} data-page-transition="" className="min-w-0" {...PAGE}>
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div ref={ref} key={pathname} data-page-transition="" className="min-w-0">
+      <div ref={progressRef} className="scroll-progress" aria-hidden />
+      {children}
+    </div>
   )
 }
