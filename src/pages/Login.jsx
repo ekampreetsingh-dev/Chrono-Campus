@@ -110,7 +110,8 @@ function BoardPreview() {
           {periods.length} periods × {days.length} days
         </span>
       </div>
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `42px repeat(${days.length}, minmax(0,1fr))` }}>
+      <div className="overflow-x-auto scroll -mx-1 px-1">
+        <div className="grid gap-1.5 min-w-[420px]" style={{ gridTemplateColumns: `42px repeat(${days.length}, minmax(0,1fr))` }}>
         <div aria-hidden />
         {days.map((d) => (
           <div
@@ -151,6 +152,7 @@ function BoardPreview() {
             })}
           </div>
         ))}
+        </div>
       </div>
     </div>
   )
@@ -497,7 +499,7 @@ function RoleBentoCard({ card, demoOn, busy, onDemo }) {
         <p className="text-xs t2 leading-relaxed mt-1.5">{card.body}</p>
       </div>
       {!isSupabaseConfigured || demoOn ? (
-        <Button size="sm" variant="ghost" onClick={() => onDemo(card.role)} disabled={busy} iconRight={ArrowRight}>
+        <Button size="md" variant="ghost" className="w-full min-h-[44px]" onClick={() => onDemo(card.role)} disabled={busy} iconRight={ArrowRight}>
           {card.cta}
         </Button>
       ) : (
@@ -525,7 +527,7 @@ function ParentBentoCard({ demoOn, busy, onDemo }) {
         </p>
       </div>
       {!isSupabaseConfigured || demoOn ? (
-        <Button size="sm" variant="ghost" onClick={() => onDemo('student')} disabled={busy} iconRight={ArrowRight}>
+        <Button size="md" variant="ghost" className="w-full min-h-[44px]" onClick={() => onDemo('student')} disabled={busy} iconRight={ArrowRight}>
           Preview family view
         </Button>
       ) : (

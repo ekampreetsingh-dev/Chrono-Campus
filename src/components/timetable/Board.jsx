@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowRightLeft,
@@ -175,19 +175,14 @@ function DesktopBoard({ slots, byCell, rows, gaps, drag, ...cell }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((p, ri) => {
+          {rows.flatMap((p, ri) => {
             const gap = gaps.find((g) => g.after === p.n)
             const next = rows[ri + 1]
-            return (
-              <Fragment key={p.n}>
-                <tr
-                  /* The row the school is in right now. Marked on the row rather
-                     than painted per cell, so the whole line lights and the gutter
-                     is not the only place that says so. A comment in JSX children
-                     position is not a comment — it is a text node in a tbody, and
-                     only the console-noise gate would ever have told us. */
-                  data-now={cell.livePeriod === p.n ? 'true' : undefined}
-                >
+            const rowEl = (
+              <tr
+                key={p.n}
+                data-now={cell.livePeriod === p.n ? 'true' : undefined}
+              >
                   <th scope="row" className="p-0">
                     <div className="time-rail h-full flex flex-col items-end justify-center gap-0.5 py-1" data-now={cell.livePeriod === p.n ? 'true' : undefined}>
                       <span className="inline-flex items-center gap-1.5">
@@ -225,9 +220,10 @@ function DesktopBoard({ slots, byCell, rows, gaps, drag, ...cell }) {
                     )
                   })}
                 </tr>
-                {gap && next ? <Interlude after={p.end} before={next.start} minutes={gap.minutes} /> : null}
-              </Fragment>
             )
+            return gap && next
+              ? [rowEl, <Interlude key={`gap-${p.n}`} after={p.end} before={next.start} minutes={gap.minutes} />]
+              : [rowEl]
           })}
         </tbody>
       </table>
@@ -251,34 +247,33 @@ function MobileAgenda({ slots, byCell, rows, gaps, liveDay, ...cell }) {
         />
       </div>
       <ol className="list-none m-0 p-0 space-y-2">
-        {shown.map(({ p, slot }) => {
+        {shown.flatMap(({ p, slot }) => {
           const gap = gaps.find((g) => g.after === p.n)
           const next = rows[rows.findIndex((r) => r.n === p.n) + 1]
-          return (
-            <Fragment key={p.n}>
-              <li className="flex gap-3 items-stretch">
-                <div className="w-[54px] shrink-0 pt-2 text-right">
-                  <p className="num text-2xs font-bold t1 leading-tight">{p.start}</p>
-                  <p className="meta leading-tight">{p.label}</p>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <PeriodCard slot={slot} day={day} period={p.n} periodDef={p} liveDay={day} {...cell} />
-                </div>
-              </li>
-              {gap && next ? (
-                <li className="pl-[70px]">
-                  <div className="interlude">
-                    {gap.minutes >= 40 ? <Sun size={12} aria-hidden /> : <Clock size={12} aria-hidden />}
-                    <span>{gap.minutes >= 40 ? 'Lunch' : 'Break'}</span>
-                    <span className="h-px flex-1 bg-[color:var(--color-line)]" />
-                    <span className="num normal-case tracking-normal tabular-nums">
-                      {p.end} → {next.start}
-                    </span>
-                  </div>
-                </li>
-              ) : null}
-            </Fragment>
+          const itemEl = (
+            <li key={p.n} className="flex gap-3 items-stretch">
+              <div className="w-[54px] shrink-0 pt-2 text-right">
+                <p className="num text-2xs font-bold t1 leading-tight">{p.start}</p>
+                <p className="meta leading-tight">{p.label}</p>
+              </div>
+              <div className="flex-1 min-w-0">
+                <PeriodCard slot={slot} day={day} period={p.n} periodDef={p} liveDay={day} {...cell} />
+              </div>
+            </li>
           )
+          const gapEl = gap && next ? (
+            <li key={`gap-${p.n}`} className="pl-[70px]">
+              <div className="interlude">
+                {gap.minutes >= 40 ? <Sun size={12} aria-hidden /> : <Clock size={12} aria-hidden />}
+                <span>{gap.minutes >= 40 ? 'Lunch' : 'Break'}</span>
+                <span className="h-px flex-1 bg-[color:var(--color-line)]" />
+                <span className="num normal-case tracking-normal tabular-nums">
+                  {p.end} → {next.start}
+                </span>
+              </div>
+            </li>
+          ) : null
+          return gapEl ? [itemEl, gapEl] : [itemEl]
         })}
       </ol>
     </div>

@@ -106,7 +106,7 @@ import SubstituteTab from './SubstituteTab'
    parses it. The fallback is the shape of what is coming, not a spinner: a
    reader who sees the layout arrive knows the screen is being built rather than
    wondering whether anything happened. */
-const AnalyticsTab = lazy(() => import('./AnalyticsTab'))
+import AnalyticsTab from './AnalyticsTab'
 import { CodesPage, DirectoryPage, SectionsPage, SessionsPage } from './Records'
 import BellSchedulesPage from './Schedules'
 import { firstName } from '../../lib/names'
@@ -364,13 +364,13 @@ export function AdminOverview() {
       />
 
       {booting ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="h-[112px] rounded-xs" />
           ))}
         </div>
       ) : (
-        <StaggerGrid className="admin-dashboard-stats grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StaggerGrid className="admin-dashboard-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Stat
             label="Classes"
             value={active.length}
@@ -443,7 +443,7 @@ export function AdminOverview() {
             icon={Layers}
             right={<Chip tone={weekly.pct === null ? 'neutral' : weekly.pct >= 90 ? 'success' : 'warning'}>{weekly.pct === null ? 'no data' : `${weekly.pct}%`}</Chip>}
           />
-          <div className="px-4 pb-4 flex flex-col gap-4">
+          <div className="px-4 pb-4 flex flex-col gap-4 min-w-0">
             {booting ? <Skeleton className="h-[46px] w-full rounded-xs" /> : (
             <ProgressBar
               value={weekly.assigned}
@@ -726,7 +726,7 @@ export function AdminOverview() {
 
       <Card className="p-0">
         <CardHead title="Quick actions" sub="Jump straight to the desk that handles it." icon={Sparkles} />
-        <div className="px-4 pb-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <QuickAction icon={Layers} title="Build timetable" sub={`${formatCount(weekly.unassigned)} periods open`} onClick={() => navigate('/admin/timetable')} />
           <QuickAction icon={ArrowRightLeft} title="Substitute desk" sub={`${today.needsCover} need cover today`} onClick={() => navigate('/admin/substitutes')} />
           <QuickAction icon={TrendingUp} title="Workload analytics" sub={`${staff.onBoard} of ${staff.registered} staff on the board`} onClick={() => navigate('/admin/workload')} />
@@ -1071,7 +1071,7 @@ export function AdminTimetable() {
           icon={Layers}
           right={<Segmented label="Reading mode" value={mode} onChange={(id) => { setMode(id); setValue('') }} items={VIEWS} />}
         />
-        <div className="px-4 pb-4 flex flex-col gap-4">
+        <div className="px-4 pb-4 flex flex-col gap-4 min-w-0">
           <div className="grid lg:grid-cols-[1fr_1.1fr] gap-4 items-end">
             <Field label="Show" className="min-w-0">
               <SearchSelect
@@ -1132,7 +1132,7 @@ export function AdminTimetable() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label="Open cells" value={Math.max(0, capacity - filtered.length)} sub="click to assign" tone="brand" icon={Layers} />
         <Stat label="Substitutions live" value={slots.filter((s) => s.is_substitution).length} sub="across the week" tone="accent" icon={ArrowRightLeft} />
         <Stat
@@ -1488,7 +1488,12 @@ export function AdminSettings() {
                             : [...workingDays, d].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b)),
                         })
                       }
-                      className={cx('seg-item', on && 'is-active')}
+                      className={cx(
+                        'min-h-[44px] px-3.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer',
+                        on
+                          ? 'bg-[color:var(--color-brand)] text-[color:var(--on-brand)] border-[color:var(--color-brand-strong)]'
+                          : 'bg-[color:var(--well)] t2 border-[color:var(--color-line)] hover:t1 hover:border-[color:var(--color-line-strong)]',
+                      )}
                     >
                       {d.slice(0, 3)}
                     </button>

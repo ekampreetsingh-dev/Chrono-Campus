@@ -194,7 +194,7 @@ export function CardHead({ title, sub, right, action, actionTo, icon: Icon, clas
         </div>
         {sub ? <p className="text-xs t3 mt-1">{sub}</p> : null}
       </div>
-      <div className="flex items-center gap-2 flex-wrap max-w-full shrink-0">
+      <div className="flex items-center gap-2 flex-wrap min-w-0 max-w-full">
         {right}
         {action ? (
           <NavLink to={actionTo || '#'} className="text-2xs font-bold text-[color:var(--text-accent)] hover:underline shrink-0">
@@ -1258,7 +1258,7 @@ export function Stat({ label, value, sub, subTone, hint, title, tone = 'brand', 
         ) : null}
       </div>
       <div className="flex items-end justify-between gap-2 min-w-0">
-        <p className="num text-2xl font-extrabold t1 leading-none truncate" title={String(value)}>
+        <p className="num text-2xl font-extrabold t1 leading-none shrink-0" title={String(value)}>
           {/* A figure that is a number arrives by counting, because a dashboard
               whose numbers simply appear gives the eye nothing to hold while it
               learns which figure is which; a figure that is a sentence — "30 of
@@ -1279,7 +1279,7 @@ export function Stat({ label, value, sub, subTone, hint, title, tone = 'brand', 
           </span>
         ) : null}
         {sub ? (
-          <span className={cx('meta truncate shrink-0 text-right', subTone && `pill pill-${subTone}`)} title={sub}>
+          <span className={cx('meta truncate min-w-0 text-right', subTone && `pill pill-${subTone}`)} title={sub}>
             {sub}
           </span>
         ) : null}

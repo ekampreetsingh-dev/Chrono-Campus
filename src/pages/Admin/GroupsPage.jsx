@@ -247,7 +247,7 @@ export default function AdminGroupsPage() {
         }
       />
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Stat label="Groups live" value={groups.length - archived} sub={`${groups.length} classes with a group`} icon={Megaphone} tone="brand" />
         <Stat label="Teachers inside groups" value={totalTeachers} sub="class teachers plus added staff" icon={Users} tone="sage" />
         <Stat label="Students reached" value={totalStudents} sub="from the enrollment roll" icon={GraduationCap} tone="info" />

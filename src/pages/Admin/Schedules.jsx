@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   CalendarClock,
   Check,
@@ -406,7 +406,7 @@ export default function BellSchedulesPage() {
                 </div>
               ) : null}
 
-              <div className="tbl-wrap">
+              <div className="tbl-wrap min-w-0 max-w-full overflow-x-auto">
                 <table className="tbl">
                   <caption className="sr-only">Editable period timings for {draft.name}</caption>
                   <thead>
@@ -422,76 +422,75 @@ export default function BellSchedulesPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {draft.periods.map((p, i) => {
+                    {draft.periods.flatMap((p, i) => {
                       const prev = draft.periods[i - 1]
                       const gap = prev ? toMinutes(p.start) - toMinutes(prev.end) : 0
                       const isBreak = gap >= 12
                       const mins = toMinutes(p.end) - toMinutes(p.start)
-                      return (
-                        <Fragment key={`${p.n}-${i}`}>
-                          {isBreak ? (
-                            <tr>
-                              <td colSpan={6} className="p-1.5">
-                                <div className="interlude">
-                                  <span>{gap >= 40 ? 'Lunch' : 'Break'}</span>
-                                  <span className="h-px flex-1 bg-[color:var(--color-line)]" />
-                                  <span className="num tabular-nums normal-case tracking-normal">
-                                    {prev.end} → {p.start} · {gap} min
-                                  </span>
-                                </div>
-                              </td>
-                            </tr>
-                          ) : null}
-                          <tr>
-                            <td>
-                              <Input
-                                type="number"
-                                aria-label={`Period number for ${p.label}`}
-                                value={p.n}
-                                onChange={(e) => setPeriod(i, { n: Number(e.target.value) })}
-                                style={{ minHeight: 0, height: 36, width: 68 }}
-                                className="font-mono tabular-nums !text-xs"
-                              />
-                            </td>
-                            <td>
-                              <Input
-                                aria-label={`Label for period ${p.n}`}
-                                value={p.label}
-                                onChange={(e) => setPeriod(i, { label: e.target.value })}
-                                style={{ minHeight: 0, height: 36, width: 90 }}
-                                className="!text-xs"
-                              />
-                            </td>
-                            <td>
-                              <Input
-                                type="time"
-                                aria-label={`Start time for ${p.label}`}
-                                value={p.start}
-                                onChange={(e) => setPeriod(i, { start: e.target.value })}
-                                style={{ minHeight: 0, height: 36, width: 118 }}
-                                className="font-mono tabular-nums !text-xs"
-                              />
-                            </td>
-                            <td>
-                              <Input
-                                type="time"
-                                aria-label={`End time for ${p.label}`}
-                                value={p.end}
-                                onChange={(e) => setPeriod(i, { end: e.target.value })}
-                                style={{ minHeight: 0, height: 36, width: 118 }}
-                                className="font-mono tabular-nums !text-xs"
-                              />
-                            </td>
-                            <td>
-                              <span className="num text-xs t2 tabular-nums">{mins > 0 ? `${mins} min` : '—'}</span>
-                              <span className="block meta">{to12h(p.start)}</span>
-                            </td>
-                            <td className="text-right">
-                              <IconButton label={`Remove ${p.label}`} icon={Trash2} size="sm" tone="danger" onClick={() => removeRow(i)} />
-                            </td>
-                          </tr>
-                        </Fragment>
+                      const breakRow = isBreak ? (
+                        <tr key={`brk-${p.n}-${i}`}>
+                          <td colSpan={6} className="p-1.5">
+                            <div className="interlude">
+                              <span>{gap >= 40 ? 'Lunch' : 'Break'}</span>
+                              <span className="h-px flex-1 bg-[color:var(--color-line)]" />
+                              <span className="num tabular-nums normal-case tracking-normal">
+                                {prev.end} → {p.start} · {gap} min
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null
+                      const periodRow = (
+                        <tr key={`row-${p.n}-${i}`}>
+                          <td>
+                            <Input
+                              type="number"
+                              aria-label={`Period number for ${p.label}`}
+                              value={p.n}
+                              onChange={(e) => setPeriod(i, { n: Number(e.target.value) })}
+                              style={{ minHeight: 0, height: 36, width: 68 }}
+                              className="font-mono tabular-nums !text-xs"
+                            />
+                          </td>
+                          <td>
+                            <Input
+                              aria-label={`Label for period ${p.n}`}
+                              value={p.label}
+                              onChange={(e) => setPeriod(i, { label: e.target.value })}
+                              style={{ minHeight: 0, height: 36, width: 90 }}
+                              className="!text-xs"
+                            />
+                          </td>
+                          <td>
+                            <Input
+                              type="time"
+                              aria-label={`Start time for ${p.label}`}
+                              value={p.start}
+                              onChange={(e) => setPeriod(i, { start: e.target.value })}
+                              style={{ minHeight: 0, height: 36, width: 118 }}
+                              className="font-mono tabular-nums !text-xs"
+                            />
+                          </td>
+                          <td>
+                            <Input
+                              type="time"
+                              aria-label={`End time for ${p.label}`}
+                              value={p.end}
+                              onChange={(e) => setPeriod(i, { end: e.target.value })}
+                              style={{ minHeight: 0, height: 36, width: 118 }}
+                              className="font-mono tabular-nums !text-xs"
+                            />
+                          </td>
+                          <td>
+                            <span className="num text-xs t2 tabular-nums">{mins > 0 ? `${mins} min` : '—'}</span>
+                            <span className="block meta">{to12h(p.start)}</span>
+                          </td>
+                          <td className="text-right">
+                            <IconButton label={`Remove ${p.label}`} icon={Trash2} size="sm" tone="danger" onClick={() => removeRow(i)} />
+                          </td>
+                        </tr>
                       )
+                      return breakRow ? [breakRow, periodRow] : [periodRow]
                     })}
                   </tbody>
                 </table>

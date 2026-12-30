@@ -166,7 +166,7 @@ function Sidebar({ role, collapsed, onToggle, onNavigate, mobile }) {
           : /* The collapse transition is `.nav-rail`'s own, in the stylesheet,
                so its duration comes from the same scale as everything else. */
             `nav-rail shrink-0 flex flex-col border-r border-[color:var(--color-line)] ${
-              collapsed ? 'w-[74px]' : 'w-[254px]'
+              collapsed ? 'w-[74px] is-collapsed' : 'w-[254px]'
             }`
       }
       aria-label="Primary"
@@ -232,7 +232,8 @@ function Sidebar({ role, collapsed, onToggle, onNavigate, mobile }) {
         scope={mobile ? 'drawer' : collapsed ? 'rail-collapsed' : 'rail'}
       />
 
-      <div className={`shrink-0 border-t border-[color:var(--color-line-soft)] p-3 space-y-2 ${role === 'admin' ? 'admin-sidebar-footer' : ''}`}>
+      {collapsed && !mobile && role === 'admin' ? null : (
+        <div className={`shrink-0 border-t border-[color:var(--color-line-soft)] p-3 space-y-2 ${role === 'admin' ? 'admin-sidebar-footer' : ''}`}>
         {/* The appearance switch stays at the bottom of the glass rail, as in
             the reference. System preference remains available from the account
             menu, while the visible switch directly flips light and dark. */}
@@ -349,6 +350,7 @@ function Sidebar({ role, collapsed, onToggle, onNavigate, mobile }) {
           )}
         </div>}
       </div>
+      )}
     </aside>
   )
 }
@@ -736,7 +738,7 @@ export default function AppShell({ role, children, actions }) {
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
             <main
               ref={shellRef}
-              className="app-main scroll flex-1 min-w-0 min-h-0 px-4 sm:px-5 lg:px-6 pt-4 pb-[calc(var(--nav-bar-h)+28px)] lg:pb-6 overflow-y-auto"
+              className="app-main scroll flex-1 min-w-0 min-h-0 px-4 sm:px-5 lg:px-6 pt-4 pb-[calc(var(--nav-bar-h)+28px)] lg:pb-6 overflow-y-auto overflow-x-hidden"
             >
               {/* One pool of brand light, for a pointer that can hover and a
                   reader who has not asked for less motion. It sits here — inside
@@ -786,9 +788,7 @@ export default function AppShell({ role, children, actions }) {
 
       <MobileNav role={role} />
 
-      <AnimatePresence>
-        {palette ? <CommandPalette key="command-palette" onClose={() => setPalette(false)} /> : null}
-      </AnimatePresence>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </ShellCtx.Provider>
   )
 }

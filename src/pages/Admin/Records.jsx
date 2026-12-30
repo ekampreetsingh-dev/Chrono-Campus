@@ -433,7 +433,7 @@ export function DirectoryPage({ kind }) {
         }
       />
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
         <Stat label="Records" value={rows.length} sub={`in public.${cfg.table}`} tone="brand" />
         <Stat label="Active" value={rows.filter((r) => r.is_active !== false).length} sub="can sign in" tone="success" />
         <Stat

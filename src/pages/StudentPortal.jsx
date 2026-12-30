@@ -548,7 +548,7 @@ export function StudentOverview() {
 
           <StudentHero plan={plan} day={day} week={week} next={next} facts={facts} clockLine={clockLine} onOpenTimetable={openTimetable} />
 
-          <StaggerGrid className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <Stat
               label="Periods this week"
               value={formatCount(week.scheduled)}
@@ -772,7 +772,7 @@ export function StudentOverview() {
 
 export function StudentTimetable() {
   const { settings } = useApp()
-  const { classSlots, loading, plan, week, day, facts, section } = useStudentData()
+  const { classSlots, loading, plan, week, day, facts, section, activeSession } = useStudentData()
   const [peek, setPeek] = useState(null)
   const periods = periodsFor(section)
   const tz = settings?.timezone || 'Asia/Kolkata'
@@ -929,7 +929,7 @@ export function StudentTimetable() {
 
 export function StudentHomework() {
   const { settings } = useApp()
-  const { loading, homework, week, plan, facts, notices } = useStudentData()
+  const { loading, homework, week, plan, facts, notices, activeSession } = useStudentData()
   const tz = settings?.timezone || 'Asia/Kolkata'
   const published = notices.filter((n) => String(n.kind || '').toLowerCase() === 'homework')
 
@@ -1049,7 +1049,7 @@ export function StudentHomework() {
 
 export function StudentAcademic() {
   const { profile, settings } = useApp()
-  const { enrollments = [], week, facts, enrolment, onChangeClass } = useStudentData()
+  const { enrollments = [], week, facts, enrolment, onChangeClass, activeSession } = useStudentData()
   const tz = settings?.timezone || 'Asia/Kolkata'
   const enrolledIn = (row) => (row?.enrolled_at ? formatInZone(new Date(row.enrolled_at), tz, { month: 'short', year: 'numeric' }) : '—')
 
@@ -1169,7 +1169,7 @@ export function StudentAcademic() {
 
 export function StudentProfile() {
   const { profile, settings } = useApp()
-  const { week, facts, enrolment, onChangeClass } = useStudentData()
+  const { week, facts, enrolment, onChangeClass, activeSession } = useStudentData()
   const tz = settings?.timezone || 'Asia/Kolkata'
 
   return (

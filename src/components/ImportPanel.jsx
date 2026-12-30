@@ -176,7 +176,11 @@ export default function ImportPanel({ title, fields, template, sample, filename,
           <Textarea
             id={`${slug}-paste`}
             className="min-h-[84px] font-mono text-2xs"
-            placeholder={'Name\tEmail\tDesignation\nGurpreet Singh\tgurpreet@school.edu.in\tSenior Teacher'}
+            placeholder={
+              template?.length
+                ? `${template.map((t) => t.label).join('\t')}\n${template.map((t) => sample?.[0]?.[t.key] ?? '').join('\t')}`
+                : 'Name\tEmail'
+            }
             value={raw}
             onChange={(e) => analyse(e.target.value)}
           />

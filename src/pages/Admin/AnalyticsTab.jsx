@@ -174,14 +174,14 @@ function ChartBand({ slots, teachers, sections, rooms, weekSlots }) {
   const fillPct = capacity ? Math.round((shown.length / capacity) * 100) : 0
 
   return (
-    <div className="grid gap-3">
-      <Panel tone="brand" className="p-3.5">
+    <div className="grid gap-3 min-w-0">
+      <Panel tone="brand" className="p-3.5 min-w-0">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-full">
             <p className="field-label mb-2">Class band</p>
             <Segmented label="Class band" value={band} onChange={setBand} items={BANDS.map((b) => ({ id: b.key, label: b.label }))} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-full">
             <p className="field-label mb-2">Days counted</p>
             <Segmented label="Days counted" value={days} onChange={setDays} items={DAY_FILTERS} />
           </div>
@@ -568,7 +568,7 @@ export default function AnalyticsTab({
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat
           label="Periods scheduled"
           value={slots.length}

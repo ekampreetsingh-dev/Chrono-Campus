@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { MODAL, SCRIM } from '../../lib/motion'
 import {
   BarChart3,
@@ -76,7 +76,7 @@ const writeRecent = (item) => {
  * One palette over every record the signed-in role may see. Results come from the
  * school load the shell already holds, so a jump always lands on a real row.
  */
-export default function CommandPalette({ onClose }) {
+export default function CommandPalette({ open, onClose }) {
   const { role, profile, demoOn } = useApp()
   const school = useSchoolData()
   const navigate = useNavigate()
@@ -327,18 +327,32 @@ export default function CommandPalette({ onClose }) {
     }
   }
 
+  useEffect(() => {
+    if (!open) return undefined
+    const onEsc = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose?.()
+      }
+    }
+    document.addEventListener('keydown', onEsc)
+    return () => document.removeEventListener('keydown', onEsc)
+  }, [open, onClose])
+
   let cursor = -1
 
   return createPortal(
-    <motion.div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-6 sm:pt-[12vh]">
-      <motion.div className="scrim" onClick={onClose} aria-hidden {...SCRIM} />
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Search ChronoCampus"
-        className="modal relative w-full max-w-[640px] max-h-[76vh] flex flex-col"
-        {...MODAL}
-      >
+    <AnimatePresence>
+      {open ? (
+        <motion.div key="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-6 sm:pt-[12vh]">
+          <motion.div className="scrim" onClick={onClose} aria-hidden {...SCRIM} />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search ChronoCampus"
+            className="modal relative w-full max-w-[640px] max-h-[76vh] flex flex-col"
+            {...MODAL}
+          >
         <div className="flex items-center gap-3 px-4 h-[58px] border-b border-[color:var(--color-line-soft)] shrink-0">
           <Search size={18} className="t3 shrink-0" aria-hidden />
           <input
@@ -435,7 +449,9 @@ export default function CommandPalette({ onClose }) {
           <span className="ml-auto">{flat.length} result{flat.length === 1 ? '' : 's'}</span>
         </footer>
       </motion.div>
-    </motion.div>,
+    </motion.div>
+      ) : null}
+    </AnimatePresence>,
     document.body,
   )
 }
